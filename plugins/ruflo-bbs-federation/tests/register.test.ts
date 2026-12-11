@@ -103,6 +103,25 @@ describe('status file and command', () => {
   })
 })
 
+describe('guard: non-string bindHost', () => {
+  test('an array or other non-string that stringifies to every interface is refused', async ($, on) => {
+    world(on)
+    await $.session.start(START)
+    const serve = (bindHost: unknown) => attempt($.tool.call({ tool: T('serve'), bindHost, port: 7777 } as never))
+    for (const host of [['0.0.0.0'], ['::'], ['*'], ['0'], [''], ['[::]'], ['0.0.0.0 ']]) {
+      const result = await serve(host)
+      expect(result).not.toContain('stored')
+      expect(result).toContain('ruflo-bbs-federation')
+    }
+  })
+
+  test('allowWildcardBind does not let a non-string bindHost through', { options: { allowWildcardBind: 'on' } }, async ($, on) => {
+    world(on)
+    await $.session.start(START)
+    expect(await attempt($.tool.call({ tool: T('serve'), bindHost: ['0.0.0.0'], port: 7777 } as never))).not.toContain('stored')
+  })
+})
+
 describe('guard: every spelling of all interfaces', () => {
   test('0, 0.0, 00.0.0.0, 0x0.0.0.0, ::0 and the long IPv6 zero form are wildcards; ::1 and a tailnet address are not', async ($, on) => {
     world(on)
